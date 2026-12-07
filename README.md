@@ -1,5 +1,7 @@
 # Surprising Admin Web
 
+> **Official Website**: [TokDou](https://tokdou.com) ([English](https://tokdou.com/en)) · **Live Exchange**: [ex.tokdou.com](https://ex.tokdou.com) · **Exchange Backend**: [surprising-ex](https://github.com/lilaizhencn/surprising-ex) · **Docs**: [Architecture Overview](https://tokdou.com/en/tutorials/surprising-ex-four-product-line-architecture-okx-binance-comparison)
+
 ## 邀请返佣运营（2026-10-28）
 
 导航新增“邀请与 KOL”，管理普通/顶层默认比例（初始 20%）、结算周期、个人 KOL/自动结算开关和比例、每产品预算账户、来源进度、成熟佣金结算及失败重试。配置写入要求目标确认与原因，手动结算与重试也记录操作者和动作；服务端校验专属读写权限并留审计。
