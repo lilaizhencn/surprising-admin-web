@@ -7,6 +7,14 @@ Surprising 交易所后台管理 Web。后台所有业务请求统一走 gateway
 
 登录用户必须具备 `SUPPORT`、`ADMIN` 或 `SUPER_ADMIN` 角色，否则前端会拒绝进入后台，gateway 也会拒绝后台代理请求。`SUPPORT` 登录后只显示“客服视图”，`ADMIN` 和 `SUPER_ADMIN` 显示完整后台。
 
+## 配套项目
+
+| 项目 | 代码仓库 | 同级目录下的相对路径 |
+| --- | --- | --- |
+| 交易后端 | [surprising-ex](https://github.com/lilaizhencn/surprising-ex) | `../surprising-ex/` |
+| 交易 Web | [surprising-ex-web](https://github.com/lilaizhencn/surprising-ex-web) | `../surprising-ex-web/` |
+| 移动端（iOS 和 Android） | [surprising-client](https://github.com/lilaizhencn/surprising-client) | `../surprising-client/` |
+
 ## 敏感操作审批
 
 用户状态/角色变更、余额调整、保险基金调整、产品配置/状态、费率配置、做市控制、后台撤单/批量撤单、钱包配置、告警规则变更、导出任务、风控/强平/资金费/ADL 运行时开关属于高风险后台写操作。gateway 默认要求这些请求携带已批准审批单：
