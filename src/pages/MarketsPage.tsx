@@ -220,7 +220,7 @@ export default function MarketsPage({
   }
 
   return (
-    <Page title="产品与市场" description="统一管理产品线运行时接入、合约配置、上线开关与订单报价规则。" onRefresh={() => load(filters.cursor)} loading={loading} error={error}>
+    <Page title="产品与市场" description="" loading={loading} error={error}>
       <TabBar
         label="市场管理视图"
         active={tab}
@@ -313,7 +313,6 @@ export default function MarketsPage({
           <div className="instrument-workspace">
         <Panel title="交易产品">
           <button disabled={!filters.productLine} title={filters.productLine ? "新增当前产品线合约" : "请先选择产品线"} onClick={() => { setSelected({ instrumentId: 0, symbol: "", baseAssetId: 0, quoteAssetId: 0, settleAssetId: 0, contractValueAssetId: 0, instrumentType: filters.productLine === "SPOT" ? "SPOT" : filters.productLine === "OPTION" ? "OPTION" : filters.productLine.endsWith("DELIVERY") ? "DELIVERY" : "PERPETUAL", contractType: filters.productLine === "OPTION" ? "VANILLA_OPTION" : filters.productLine, status: "DRAFT", supportedOrderTypes: ["LIMIT"], supportedTimeInForce: ["GTC"], riskLimitBrackets: [], indexSources: [] }); setChanges([]); setChangeReason(""); }}>新增合约</button>
-          <p>保存草稿 → 上线展示 → 开启交易。配置保存后自动同步，交易核心确认后生效。</p>
           <DataTable rows={items as unknown as UnknownRecord[]} columns={["symbol", "status", "instrumentType", "contractType", "settleAsset", "expiryTime", "maxLeveragePpm", "makerFeeRatePpm", "takerFeeRatePpm", "updatedAt"]} onRowClick={(row) => void selectInstrument(row as unknown as Instrument)} rowActionLabel="编辑合约" label="产品市场" isSelected={(row) => selected != null && String(row.instrumentId) === String(selected.instrumentId)} />
           <CursorPager
             page={page}
@@ -590,11 +589,10 @@ function PriceSettingsPanel({ productLine }: { productLine: string }) {
     finally { setLoading(false); }
   }
   return <details className="panel"><summary>产品线价格与汇率设置</summary><div className="stack" style={{ marginTop: 10 }}>
-    <p className="muted">选择产品线后读取设置。合约专属行情来源在下方合约表单维护；此处控制本产品线的指数、标记价和汇率公共参数。</p>
     {notice && <div role="status" className="alert">{notice}</div>}
     {error && <div role="alert" className="alert danger">{error}</div>}
     <div><button type="button" disabled={!productLine || loading} onClick={() => void load()}>读取 {productLine || "所选产品线"} 设置</button></div>
-    {config && <><p className="muted">版本 {String(config.version)} · 保存后无需重启；版本冲突时重新读取后再修改。</p>
+    {config && <><p className="muted">版本 {String(config.version)}</p>
       <div className="form-grid">{Object.entries(fields).map(([key, field]) => field.kind === "boolean" ? (
         <div key={key} style={{ display: "grid", gap: 6 }}>
           <label className="assets-switch">

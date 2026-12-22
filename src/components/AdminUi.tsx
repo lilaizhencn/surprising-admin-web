@@ -119,7 +119,7 @@ export function Page({ title, children, onRefresh, loading, error, description }
       <div className="page-heading">
         <div>
           <h2>{title}</h2>
-          <p>{description ?? "按权限维护业务配置，操作变更留有记录。"}</p>
+          {description !== undefined ? (description ? <p>{description}</p> : null) : <p>按权限维护业务配置，操作变更留有记录。</p>}
         </div>
         {onRefresh && <button onClick={() => void onRefresh()} disabled={loading} aria-busy={loading}><RefreshCw size={16} className={loading ? "spin" : undefined} aria-hidden="true" />{loading ? "刷新中…" : "刷新"}</button>}
       </div>

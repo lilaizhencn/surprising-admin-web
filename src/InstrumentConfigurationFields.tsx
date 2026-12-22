@@ -46,28 +46,113 @@ const sourceFields: Field[] = [
   { key: "websocketSubscribeMessage", label: "订阅消息", kind: "text", hint: "外部行情协议要求的订阅消息，必须为合法 JSON。" }
 ];
 
+const sourceFieldMap = Object.fromEntries(sourceFields.map(field => [field.key, field])) as Record<string, Field>;
+
+const sourceSections: Array<{ title: string; keys: string[]; wsOnly?: boolean }> = [
+  { title: "基础与权重", keys: ["source", "sourceSymbol", "weightPpm", "quoteCurrency", "targetQuoteCurrency"] },
+  { title: "HTTP 轮询", keys: ["baseUrl", "path", "parser"] },
+  { title: "汇率换算", keys: ["conversionBaseUrl", "conversionPath", "conversionParser", "conversionMode", "conversionOperation", "fallbackWeightMultiplierPpm"] },
+  { title: "WebSocket 实时推送", keys: ["websocketUrl", "websocketParser", "websocketSubscribeMessage"], wsOnly: true }
+];
+
 export function InstrumentConfigurationFields({ draft, update }: {
   draft: UnknownRecord | null; update: (field: string, value: unknown) => void;
 }) {
-  function group(key: string, title: string, fields: Field[]) {
-    const rows = (Array.isArray(draft?.[key]) ? draft[key] : []) as UnknownRecord[];
-    const change = (index: number, field: string, value: unknown) => update(key, rows.map((row, i) => i === index ? { ...row, [field]: value } : row));
-    return <details className="profile-section instrument-section"><summary>{title}（{rows.length}）</summary>
-      {rows.map((row, index) => <fieldset key={index}><legend>{title} {index + 1}</legend>
-        <div className="form-grid">{fields.map(field => <label key={field.key}>{field.label}
-          {field.kind === "boolean" ? <input type="checkbox" checked={Boolean(row[field.key])} onChange={e => change(index, field.key, e.target.checked)} />
-            : field.options ? <Select value={String(row[field.key] ?? "")} onChange={e => change(index, field.key, e.target.value)}><option value="">请选择</option>{field.options.map(option => <option key={option}>{option}</option>)}</Select>
-            : <input inputMode={!field.kind || field.kind === "number" ? "numeric" : "text"} value={String(row[field.key] ?? "")} onChange={e => change(index, field.key, e.target.value)} />}
-          <small>{formatFieldHint(field, row[field.key])}</small>
-        </label>)}</div>
-        <button type="button" onClick={() => update(key, rows.filter((_, i) => i !== index).map((item, i) => key === "riskLimitBrackets" ? { ...item, bracketNo: i + 1 } : item))}>移除此{title}</button>
-      </fieldset>)}
-      <button type="button" onClick={() => update(key, [...rows, key === "riskLimitBrackets"
-        ? { bracketNo: rows.length + 1, notionalFloorUnits: rows.at(-1)?.notionalCapUnits ?? "0" }
-        : { enabled: false, websocketEnabled: false }])}>添加{title}</button>
-    </details>;
-  }
-  return <>{draft?.instrumentType !== "SPOT" && group("riskLimitBrackets", "风险档位", bracketFields)}{group("indexSources", "行情来源", sourceFields)}</>;
+  const renderInputField = (field: Field, row: UnknownRecord, onChange: (value: unknown) => void) => (
+    <label key={field.key}>{field.label}
+      {field.options
+        ? <Select value={String(row[field.key] ?? "")} onChange={e => onChange(e.target.value)}><option value="">请选择</option>{field.options.map(option => <option key={option}>{option}</option>)}</Select>
+        : <input inputMode={!field.kind || field.kind === "number" ? "numeric" : "text"} value={String(row[field.key] ?? "")} onChange={e => onChange(e.target.value)} />}
+      <small>{formatFieldHint(field, row[field.key])}</small>
+    </label>
+  );
+
+  const renderSwitch = (checked: boolean, label: string, onChange: (next: boolean) => void) => (
+    <label className="assets-switch">
+      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
+      <span className="assets-switch-track" />
+      <span className="assets-switch-label">{label}</span>
+    </label>
+  );
+
+  const brackets = (Array.isArray(draft?.riskLimitBrackets) ? draft.riskLimitBrackets : []) as UnknownRecord[];
+  const sources = (Array.isArray(draft?.indexSources) ? draft.indexSources : []) as UnknownRecord[];
+  const updateBrackets = (next: UnknownRecord[]) => update("riskLimitBrackets", next.map((item, i) => ({ ...item, bracketNo: i + 1 })));
+  const updateSource = (index: number, field: string, value: unknown) =>
+    update("indexSources", sources.map((row, i) => i === index ? { ...row, [field]: value } : row));
+
+  return <>
+    {draft?.instrumentType !== "SPOT" && (
+      <details className="profile-section instrument-section">
+        <summary>风险档位（{brackets.length}）</summary>
+        <div className="instrument-config-list">
+          {brackets.map((row, index) => (
+            <div className="instrument-config-card" key={index}>
+              <div className="instrument-config-card-header">
+                <div className="instrument-config-card-title">
+                  <span>第 {index + 1} 档</span>
+                  {row.maxLeveragePpm ? <span className="instrument-status-chip">最高 {compactNumber(Number(row.maxLeveragePpm) / 1_000_000)}x</span> : null}
+                </div>
+                <button type="button" className="btn-ghost" onClick={() => updateBrackets(brackets.filter((_, i) => i !== index))}>移除此档位</button>
+              </div>
+              <div className="form-grid">
+                {bracketFields.map(field => renderInputField(field, row, value =>
+                  update("riskLimitBrackets", brackets.map((item, i) => i === index ? { ...item, [field.key]: value } : item))
+                ))}
+              </div>
+            </div>
+          ))}
+          <div className="instrument-config-footer">
+            <button type="button" onClick={() => updateBrackets([...brackets, { bracketNo: brackets.length + 1, notionalFloorUnits: brackets.at(-1)?.notionalCapUnits ?? "0" }])}>
+              添加风险档位
+            </button>
+          </div>
+        </div>
+      </details>
+    )}
+    <details className="profile-section instrument-section">
+      <summary>行情来源（{sources.length}）</summary>
+      <div className="instrument-config-list">
+        {sources.map((row, index) => {
+          const enabled = Boolean(row.enabled);
+          const wsEnabled = Boolean(row.websocketEnabled);
+          const sourceName = String(row.source ?? "").trim() || `来源 ${index + 1}`;
+          return (
+            <div className="instrument-config-card" key={index}>
+              <div className="instrument-config-card-header">
+                <div className="instrument-config-card-title">
+                  <span>{sourceName}</span>
+                  <span className={`instrument-status-chip ${enabled ? "is-on" : ""}`}>{enabled ? "已启用" : "已停用"}</span>
+                  <span className={`instrument-status-chip ${wsEnabled ? "is-on" : ""}`}>{wsEnabled ? "WS 实时" : "仅 HTTP"}</span>
+                </div>
+                <button type="button" className="btn-ghost" onClick={() => update("indexSources", sources.filter((_, i) => i !== index))}>移除此来源</button>
+              </div>
+              <div className="instrument-switch-row">
+                {renderSwitch(enabled, "启用来源", next => updateSource(index, "enabled", next))}
+                {renderSwitch(wsEnabled, "启用 WebSocket 实时推送", next => updateSource(index, "websocketEnabled", next))}
+              </div>
+              {sourceSections.map(section => {
+                if (section.wsOnly && !wsEnabled) return null;
+                return (
+                  <div className="instrument-config-subsection" key={section.title}>
+                    <div className="instrument-config-subsection-title">{section.title}</div>
+                    <div className="form-grid">
+                      {section.keys.map(key => renderInputField(sourceFieldMap[key], row, value => updateSource(index, key, value)))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+        <div className="instrument-config-footer">
+          <button type="button" onClick={() => update("indexSources", [...sources, { enabled: true, websocketEnabled: false }])}>
+            添加行情来源
+          </button>
+        </div>
+      </div>
+    </details>
+  </>;
 }
 
 export function validateInstrumentForm(draft: UnknownRecord): void {
