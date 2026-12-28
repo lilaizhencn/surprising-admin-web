@@ -44,6 +44,10 @@ export default function RiskPage() {
     reason: ""
   });
   const [cancelCandidateReason, setCancelCandidateReason] = useState("Manual liquidation candidate cancel");
+  const [portfolioUserId, setPortfolioUserId] = useState("");
+  const [portfolioSummary, setPortfolioSummary] = useState<UnknownRecord | null>(null);
+  const [sweepForm, setSweepForm] = useState({ instrumentId: "", markPriceTicks: "", priceBandBps: "500", maxOrders: "200" });
+  const [sweepResult, setSweepResult] = useState<UnknownRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -418,6 +422,69 @@ export default function RiskPage() {
             <RuntimeConfigPanel key={`liquidation-${listFilters.productLine}`} title="强平运行时配置" service="liquidation" path="/admin/runtime-config" template={{ executionEnabled: false }} productLine={listFilters.productLine} />
             <RuntimeConfigPanel key={`adl-${listFilters.productLine}`} title="ADL 运行时配置" service="adl" path="/admin/runtime-config" template={{ scannerEnabled: false }} productLine={listFilters.productLine} />
           </div>
+          <TwoColumn>
+            <Panel title="组合保证金（Portfolio Margin）实时评估">
+              <div className="stack">
+                <div className="filters">
+                  <TextFilter label="用户 UID" value={portfolioUserId} onChange={setPortfolioUserId} />
+                  <button
+                    className="primary"
+                    disabled={!portfolioUserId.trim() || loading}
+                    onClick={async () => {
+                      setError("");
+                      try {
+                        const res = await gatewayGet<UnknownRecord>("risk", "/portfolio-margin", {
+                          userId: portfolioUserId.trim(),
+                          productLine: listFilters.productLine,
+                        });
+                        setPortfolioSummary(res);
+                      } catch (err) {
+                        setError(errorMessage(err));
+                      }
+                    }}
+                  >
+                    评估组合保证金
+                  </button>
+                </div>
+                {portfolioSummary && <KeyValue data={portfolioSummary} />}
+              </div>
+            </Panel>
+            <Panel title="价格偏离保护带清扫（保留 Reduce-Only）">
+              <div className="stack">
+                <div className="filters">
+                  <TextFilter label="合约 ID" value={sweepForm.instrumentId} onChange={(v) => setSweepForm((c) => ({ ...c, instrumentId: v }))} />
+                  <TextFilter label="标记价 Ticks" value={sweepForm.markPriceTicks} onChange={(v) => setSweepForm((c) => ({ ...c, markPriceTicks: v }))} />
+                  <TextFilter label="保护带宽 (bps)" value={sweepForm.priceBandBps} onChange={(v) => setSweepForm((c) => ({ ...c, priceBandBps: v }))} />
+                  <button
+                    className="danger"
+                    disabled={!sweepForm.instrumentId.trim() || !sweepForm.markPriceTicks.trim() || loading}
+                    onClick={async () => {
+                      setError("");
+                      try {
+                        const res = await gatewayPost<UnknownRecord>(
+                          "risk",
+                          "/admin/price-band-sweep",
+                          {
+                            instrumentId: sweepForm.instrumentId.trim(),
+                            markPriceTicks: Number(sweepForm.markPriceTicks),
+                            priceBandBps: Number(sweepForm.priceBandBps || "500"),
+                            maxOrders: Number(sweepForm.maxOrders || "200"),
+                          },
+                          { productLine: listFilters.productLine },
+                        );
+                        setSweepResult(res);
+                      } catch (err) {
+                        setError(errorMessage(err));
+                      }
+                    }}
+                  >
+                    执行清扫
+                  </button>
+                </div>
+                {sweepResult && <KeyValue data={sweepResult} />}
+              </div>
+            </Panel>
+          </TwoColumn>
         </>
       )}
       <SlideDrawer

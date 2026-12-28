@@ -22,6 +22,9 @@ export function RuntimeConfigPanel({ title, service, path, template, productLine
     maxRateAgeMs: "资金费率有效时间（毫秒）", maxPagesPerRun: "每轮最大页数", leaseDurationMs: "协调租约时长（毫秒）",
     liquidationFeeRatePpm: "强平费率（ppm）", delayMs: "强平处理间隔（毫秒）",
     workBatchSize: "每批强平任务数", maxWorkBytes: "每批任务最大字节数",
+    bookAuctionEnabled: "启用盘口 IOC 竞价强平",
+    bookAuctionPriceBandBps: "盘口强平保护带宽（bps）",
+    takeoverAccountUserId: "独立强平接管账户 UID",
   };
   const bounds: Record<string, [number, number, string]> = {
     scanDelayMs: [service === "risk" ? 0 : 25, service === "risk" ? Number.MAX_SAFE_INTEGER : 3600000, "两次扫描之间的间隔"],
@@ -40,6 +43,8 @@ export function RuntimeConfigPanel({ title, service, path, template, productLine
     delayMs: [25, 3600000, "检查强平任务的间隔"],
     workBatchSize: [1, 1000, "每批获取的强平任务上限"],
     maxWorkBytes: [256, 1048576, "每批强平任务响应大小上限"],
+    bookAuctionPriceBandBps: [0, 5000, "盘口 IOC 限价强平允许偏离标记价的最大万分比（200 = 2%）"],
+    takeoverAccountUserId: [0, 9007199254740991, "非 0 时由该独立账户承接盘口未消化强平敞口；0 表示关闭"],
   };
   async function load() {
     setLoading(true); setError(""); setConfig(null); setDraft({});
@@ -70,9 +75,17 @@ export function RuntimeConfigPanel({ title, service, path, template, productLine
       if (service === "liquidation") {
         const execution = response.execution as UnknownRecord;
         const coordinator = response.coordinator as UnknownRecord;
-        setDraft({ executionEnabled: execution.enabled, liquidationFeeRatePpm: execution.liquidationFeeRatePpm,
-          delayMs: coordinator.delayMs, workBatchSize: coordinator.workBatchSize,
-          maxPagesPerRun: coordinator.maxPagesPerRun, maxWorkBytes: coordinator.maxWorkBytes });
+        setDraft({
+          executionEnabled: execution.enabled,
+          liquidationFeeRatePpm: execution.liquidationFeeRatePpm,
+          bookAuctionEnabled: execution.bookAuctionEnabled ?? true,
+          bookAuctionPriceBandBps: execution.bookAuctionPriceBandBps ?? 200,
+          takeoverAccountUserId: execution.takeoverAccountUserId ?? 0,
+          delayMs: coordinator.delayMs,
+          workBatchSize: coordinator.workBatchSize,
+          maxPagesPerRun: coordinator.maxPagesPerRun,
+          maxWorkBytes: coordinator.maxWorkBytes,
+        });
         return;
       }
       setDraft(Object.fromEntries(Object.entries(settings).filter(([key, value]) =>
