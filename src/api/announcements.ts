@@ -25,7 +25,8 @@ function targets(value: unknown, allowed: string[]): value is string[] {
     && (!value.includes("ALL") || value.length === 1);
 }
 function validMetadata(value: UnknownRecord): boolean {
-  if (!["GENERAL", "PRODUCT", "MAINTENANCE", "SECURITY", "RISK"].includes(String(value.category))
+  const category = typeof value.category === "string" ? value.category.trim() : "";
+  if (!category || category.length > 32
     || !Number.isInteger(value.priority) || Number(value.priority) < 0 || Number(value.priority) > 100
     || !date(value.startsAt) || !date(value.createdAt) || !date(value.updatedAt)
     || !(value.expiresAt === null || date(value.expiresAt))

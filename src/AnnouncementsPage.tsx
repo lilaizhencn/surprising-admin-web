@@ -311,9 +311,22 @@ export default function AnnouncementsPage() {
         <p className="muted">支持 12 种语言，可按需添加翻译。发布前须完成所有已填写语言的内容；未提供的语言将明确展示可用译文。开始和结束时间均使用浏览器本地时区。</p>
         {writeBlocked && <div className="alert danger" role="alert">操作结果需要重新核对。{editing ? <button onClick={() => void reloadEditor()}>重新载入当前公告</button> : <span>请先刷新列表核对是否已创建，再决定后续操作。</span>}</div>}
         <div className="filters">
-          <label>公告类型<Select value={draft.category} onChange={event => setDraft(current => ({ ...current, category: event.target.value }))}>
-            <option value="GENERAL">普通公告</option><option value="PRODUCT">产品更新</option><option value="MAINTENANCE">维护通知</option><option value="SECURITY">安全通知</option><option value="RISK">风险提示</option>
-          </Select></label>
+          <label>公告类型
+            <input
+              list="announcement-category-presets"
+              maxLength={32}
+              placeholder="输入或选择分类（如 GENERAL / 活动公告）"
+              value={draft.category}
+              onChange={event => setDraft(current => ({ ...current, category: event.target.value }))}
+            />
+            <datalist id="announcement-category-presets">
+              <option value="GENERAL">普通公告</option>
+              <option value="PRODUCT">产品更新</option>
+              <option value="MAINTENANCE">维护通知</option>
+              <option value="SECURITY">安全通知</option>
+              <option value="RISK">风险提示</option>
+            </datalist>
+          </label>
           <label>优先级（0–100）<input type="number" min="0" max="100" value={draft.priority} onChange={event => setDraft(current => ({ ...current, priority: event.target.value }))} /></label>
           <label>开始时间<input type="datetime-local" value={draft.startsAt} onChange={event => setDraft(current => ({ ...current, startsAt: event.target.value }))} /></label>
           <label>结束时间（可选）<input type="datetime-local" value={draft.expiresAt} onChange={event => setDraft(current => ({ ...current, expiresAt: event.target.value }))} /></label>
