@@ -110,6 +110,7 @@ function Business({ session, owner }: { session: AuthSession; owner: string }) {
     [writeBlocked, setWriteBlocked] = useState(false);
   const [selected, setSelected] = useState<C2cRow | null>(null),
     [reason, setReason] = useState(""),
+    [appealPenalty, setAppealPenalty] = useState("NONE"),
     [premiumVerified, setPremiumVerified] = useState(false),
     [freezeCompensation, setFreezeCompensation] = useState(false),
     [bdContact, setBdContact] = useState(""),
@@ -132,6 +133,7 @@ function Business({ session, owner }: { session: AuthSession; owner: string }) {
     setDetailsError("");
     setIdentityChecked(false);
     setReason("");
+    setAppealPenalty("NONE");
     setPremiumVerified(false);
     setFreezeCompensation(false);
     setBdContact("");
@@ -354,7 +356,9 @@ function Business({ session, owner }: { session: AuthSession; owner: string }) {
           ? { ...common, decision, identityChecked: decision === "APPROVE" && identityChecked }
           : section === "ads"
             ? { ...common, action: decision }
-            : { decision, reason: reason.trim() };
+            : section === "appeals"
+              ? { decision, reason: reason.trim(), penalty: appealPenalty }
+              : { decision, reason: reason.trim() };
     const suffix = section === "ads" ? "status" : section === "appeals" ? "decision" : "review";
     const target =
       section === "appeals" && details
@@ -1046,6 +1050,20 @@ function Business({ session, owner }: { session: AuthSession; owner: string }) {
                         <p className="alert">
                           裁决沿用原订单的双方与金额。放币交付给原买方；退款退回原卖方。实际资金进度以订单状态为准。
                         </p>
+                        <label>
+                          违约联动处罚（可选）
+                          <select
+                            value={appealPenalty}
+                            onChange={(event) => setAppealPenalty(event.target.value)}
+                            disabled={busy}
+                          >
+                            <option value="NONE">不额外处罚（仅裁决资金）</option>
+                            <option value="BLACKLIST_BUYER">拉黑违约买方（限制下单）</option>
+                            <option value="BLACKLIST_SELLER">拉黑违约卖方（限制下单）</option>
+                            <option value="SUSPEND_MERCHANT">停用违约商家（暂停广告并锁定保证金）</option>
+                            <option value="SUSPEND_AND_BLACKLIST">停用商家并拉黑违约方</option>
+                          </select>
+                        </label>
                         {!independent && (
                           <p className="alert danger" role="status">
                             当前管理员参与了该订单，不能裁决；审批人也必须独立于双方。
